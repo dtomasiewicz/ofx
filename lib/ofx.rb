@@ -18,6 +18,7 @@ require 'ofx/status'
 require 'ofx/statement'
 require 'ofx/transaction'
 require "ofx/inv_transaction"
+require "ofx/position"
 require 'ofx/version'
 
 def OFX(resource, &block)

@@ -9,5 +9,6 @@ module OFX
     attr_accessor :units
     attr_accessor :total
     attr_accessor :inv_401k_source
+    attr_accessor :tfer_action
   end
 end

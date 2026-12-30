@@ -86,6 +86,7 @@ module OFX
                            type: ACCOUNT_TYPES[node.search('bankacctfrom > accttype').inner_text.to_s.upcase],
                            transactions: build_transactions(node),
                            inv_transactions: build_invtransactions(node),
+                           positions: build_positions(node),
                            balance: build_balance(node),
                            available_balance: build_available_balance(node),
                            currency: node.search('stmtrs > curdef, ccstmtrs > curdef, invstmtrs > curdef').inner_text
@@ -134,6 +135,27 @@ module OFX
         end
       end
 
+      def build_positions(node)
+        pos_types = %w[posmf posstock posdebt posopt posother]
+        node.search(pos_types.map { |t| "invposlist > #{t}" }.join(', ')).collect do |element|
+          invpos = element.search('invpos').first || element
+          as_of = begin
+            raw = invpos.search('dtpriceasof').inner_text
+            raw && !raw.empty? ? build_date(raw) : nil
+          rescue StandardError
+            nil
+          end
+          OFX::Position.new({
+            cusip_secid: invpos.search('secid > uniqueid').inner_text,
+            units: opt(invpos.search('units').inner_text) { |u| to_decimal u },
+            unit_price: opt(invpos.search('unitprice').inner_text) { |u| to_decimal u },
+            market_value: opt(invpos.search('mktval').inner_text) { |u| to_decimal u },
+            as_of: as_of,
+            inv_401k_source: opt(element.search('inv401ksource').inner_text)
+          })
+        end
+      end
+
       def build_transaction(element)
         occurred_at = begin
           build_date(element.search('dtuser').inner_text)
@@ -167,7 +189,8 @@ module OFX
                                   cusip_secid: element.search('secid > uniqueid').inner_text,
                                   units: opt(element.search('units').inner_text){|u| to_decimal u},
                                   total: opt(element.search('total').inner_text){|t| to_decimal t},
-                                  inv_401k_source: opt(element.search('inv401ksource').inner_text)
+                                  inv_401k_source: opt(element.search('inv401ksource').inner_text),
+                                  tfer_action: opt(element.search('tferaction').inner_text)
                                 })
       end
 

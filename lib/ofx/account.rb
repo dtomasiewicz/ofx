@@ -6,6 +6,7 @@ module OFX
     attr_accessor :id
     attr_accessor :transactions
     attr_accessor :inv_transactions
+    attr_accessor :positions
     attr_accessor :type
     attr_accessor :available_balance
   end
